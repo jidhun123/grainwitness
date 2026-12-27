@@ -1,0 +1,21 @@
+{
+  "tables": {
+    "orders": {
+      "columns": {"id": "INTEGER", "cents": "INTEGER"},
+      "primary": "id",
+      "domains": {"id": [1, 2], "cents": [1200, 3500]}
+    },
+    "shipments": {
+      "columns": {"id": "INTEGER", "order_id": "INTEGER"},
+      "primary": "id",
+      "foreign": {"order_id": "orders"},
+      "domains": {"id": [10, 11], "order_id": [1, 2]}
+    }
+  },
+  "rules": {
+    "positive_order_amounts": "SELECT NOT EXISTS (SELECT 1 FROM orders WHERE cents <= 0)",
+    "at_least_one_order": "SELECT EXISTS (SELECT 1 FROM orders)"
+  },
+  "reference": "SELECT SUM(cents) FROM orders",
+  "candidate": "SELECT SUM(cents) FROM orders LEFT JOIN shipments ON shipments.order_id = orders.id"
+}

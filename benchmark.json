@@ -1,0 +1,371 @@
+{
+  "python": "3.12.16",
+  "sqlite": "3.55.0",
+  "seconds": 0.209,
+  "baseline_detected_families": [],
+  "detected": 18,
+  "matched_controls": 18,
+  "median_rows": 1.0,
+  "runs": [
+    {
+      "family": "fanout",
+      "seed": 0,
+      "control": false,
+      "status": "counterexample",
+      "rows": 3,
+      "attempted": 43,
+      "valid": 19,
+      "expected_minimum": 3
+    },
+    {
+      "family": "fanout",
+      "seed": 0,
+      "control": true,
+      "status": "bounded_match",
+      "rows": null,
+      "attempted": 163,
+      "valid": 52,
+      "expected_minimum": null
+    },
+    {
+      "family": "fanout",
+      "seed": 17,
+      "control": false,
+      "status": "counterexample",
+      "rows": 3,
+      "attempted": 54,
+      "valid": 25,
+      "expected_minimum": 3
+    },
+    {
+      "family": "fanout",
+      "seed": 17,
+      "control": true,
+      "status": "bounded_match",
+      "rows": null,
+      "attempted": 163,
+      "valid": 52,
+      "expected_minimum": null
+    },
+    {
+      "family": "fanout",
+      "seed": 91,
+      "control": false,
+      "status": "counterexample",
+      "rows": 3,
+      "attempted": 47,
+      "valid": 22,
+      "expected_minimum": 3
+    },
+    {
+      "family": "fanout",
+      "seed": 91,
+      "control": true,
+      "status": "bounded_match",
+      "rows": null,
+      "attempted": 163,
+      "valid": 52,
+      "expected_minimum": null
+    },
+    {
+      "family": "missing",
+      "seed": 0,
+      "control": false,
+      "status": "counterexample",
+      "rows": 1,
+      "attempted": 3,
+      "valid": 1,
+      "expected_minimum": 1
+    },
+    {
+      "family": "missing",
+      "seed": 0,
+      "control": true,
+      "status": "bounded_match",
+      "rows": null,
+      "attempted": 163,
+      "valid": 52,
+      "expected_minimum": null
+    },
+    {
+      "family": "missing",
+      "seed": 17,
+      "control": false,
+      "status": "counterexample",
+      "rows": 1,
+      "attempted": 2,
+      "valid": 1,
+      "expected_minimum": 1
+    },
+    {
+      "family": "missing",
+      "seed": 17,
+      "control": true,
+      "status": "bounded_match",
+      "rows": null,
+      "attempted": 163,
+      "valid": 52,
+      "expected_minimum": null
+    },
+    {
+      "family": "missing",
+      "seed": 91,
+      "control": false,
+      "status": "counterexample",
+      "rows": 1,
+      "attempted": 2,
+      "valid": 1,
+      "expected_minimum": 1
+    },
+    {
+      "family": "missing",
+      "seed": 91,
+      "control": true,
+      "status": "bounded_match",
+      "rows": null,
+      "attempted": 163,
+      "valid": 52,
+      "expected_minimum": null
+    },
+    {
+      "family": "ties",
+      "seed": 0,
+      "control": false,
+      "status": "counterexample",
+      "rows": 2,
+      "attempted": 20,
+      "valid": 8,
+      "expected_minimum": 2
+    },
+    {
+      "family": "ties",
+      "seed": 0,
+      "control": true,
+      "status": "bounded_match",
+      "rows": null,
+      "attempted": 163,
+      "valid": 52,
+      "expected_minimum": null
+    },
+    {
+      "family": "ties",
+      "seed": 17,
+      "control": false,
+      "status": "counterexample",
+      "rows": 2,
+      "attempted": 10,
+      "valid": 5,
+      "expected_minimum": 2
+    },
+    {
+      "family": "ties",
+      "seed": 17,
+      "control": true,
+      "status": "bounded_match",
+      "rows": null,
+      "attempted": 163,
+      "valid": 52,
+      "expected_minimum": null
+    },
+    {
+      "family": "ties",
+      "seed": 91,
+      "control": false,
+      "status": "counterexample",
+      "rows": 2,
+      "attempted": 10,
+      "valid": 5,
+      "expected_minimum": 2
+    },
+    {
+      "family": "ties",
+      "seed": 91,
+      "control": true,
+      "status": "bounded_match",
+      "rows": null,
+      "attempted": 163,
+      "valid": 52,
+      "expected_minimum": null
+    },
+    {
+      "family": "nullable",
+      "seed": 0,
+      "control": false,
+      "status": "counterexample",
+      "rows": 1,
+      "attempted": 2,
+      "valid": 2,
+      "expected_minimum": 1
+    },
+    {
+      "family": "nullable",
+      "seed": 0,
+      "control": true,
+      "status": "bounded_match",
+      "rows": null,
+      "attempted": 16,
+      "valid": 9,
+      "expected_minimum": null
+    },
+    {
+      "family": "nullable",
+      "seed": 17,
+      "control": false,
+      "status": "counterexample",
+      "rows": 1,
+      "attempted": 2,
+      "valid": 2,
+      "expected_minimum": 1
+    },
+    {
+      "family": "nullable",
+      "seed": 17,
+      "control": true,
+      "status": "bounded_match",
+      "rows": null,
+      "attempted": 16,
+      "valid": 9,
+      "expected_minimum": null
+    },
+    {
+      "family": "nullable",
+      "seed": 91,
+      "control": false,
+      "status": "counterexample",
+      "rows": 1,
+      "attempted": 4,
+      "valid": 4,
+      "expected_minimum": 1
+    },
+    {
+      "family": "nullable",
+      "seed": 91,
+      "control": true,
+      "status": "bounded_match",
+      "rows": null,
+      "attempted": 16,
+      "valid": 9,
+      "expected_minimum": null
+    },
+    {
+      "family": "refund",
+      "seed": 0,
+      "control": false,
+      "status": "counterexample",
+      "rows": 1,
+      "attempted": 2,
+      "valid": 2,
+      "expected_minimum": 1
+    },
+    {
+      "family": "refund",
+      "seed": 0,
+      "control": true,
+      "status": "bounded_match",
+      "rows": null,
+      "attempted": 16,
+      "valid": 9,
+      "expected_minimum": null
+    },
+    {
+      "family": "refund",
+      "seed": 17,
+      "control": false,
+      "status": "counterexample",
+      "rows": 1,
+      "attempted": 2,
+      "valid": 2,
+      "expected_minimum": 1
+    },
+    {
+      "family": "refund",
+      "seed": 17,
+      "control": true,
+      "status": "bounded_match",
+      "rows": null,
+      "attempted": 16,
+      "valid": 9,
+      "expected_minimum": null
+    },
+    {
+      "family": "refund",
+      "seed": 91,
+      "control": false,
+      "status": "counterexample",
+      "rows": 1,
+      "attempted": 4,
+      "valid": 4,
+      "expected_minimum": 1
+    },
+    {
+      "family": "refund",
+      "seed": 91,
+      "control": true,
+      "status": "bounded_match",
+      "rows": null,
+      "attempted": 16,
+      "valid": 9,
+      "expected_minimum": null
+    },
+    {
+      "family": "boundary",
+      "seed": 0,
+      "control": false,
+      "status": "counterexample",
+      "rows": 1,
+      "attempted": 2,
+      "valid": 2,
+      "expected_minimum": 1
+    },
+    {
+      "family": "boundary",
+      "seed": 0,
+      "control": true,
+      "status": "bounded_match",
+      "rows": null,
+      "attempted": 57,
+      "valid": 16,
+      "expected_minimum": null
+    },
+    {
+      "family": "boundary",
+      "seed": 17,
+      "control": false,
+      "status": "counterexample",
+      "rows": 1,
+      "attempted": 4,
+      "valid": 4,
+      "expected_minimum": 1
+    },
+    {
+      "family": "boundary",
+      "seed": 17,
+      "control": true,
+      "status": "bounded_match",
+      "rows": null,
+      "attempted": 57,
+      "valid": 16,
+      "expected_minimum": null
+    },
+    {
+      "family": "boundary",
+      "seed": 91,
+      "control": false,
+      "status": "counterexample",
+      "rows": 1,
+      "attempted": 5,
+      "valid": 5,
+      "expected_minimum": 1
+    },
+    {
+      "family": "boundary",
+      "seed": 91,
+      "control": true,
+      "status": "bounded_match",
+      "rows": null,
+      "attempted": 57,
+      "valid": 16,
+      "expected_minimum": null
+    }
+  ]
+}
