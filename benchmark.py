@@ -7,10 +7,11 @@ from pathlib import Path
 from statistics import median
 from time import perf_counter
 
+from extended_cases import SPECS, extended
 from grainwitness import check, load
 
 ORDERS = load(Path(__file__).with_name("orders.json"))
-BASE = "SELECT SUM(cents) FROM orders"
+ORDINARY = {row[0]: row[2][0] for row in SPECS}
 
 
 def cases():
@@ -68,6 +69,8 @@ def cases():
         }
         yield label, case, 1, query(good)
 
+    yield from extended()
+
 
 def replay(result):
     # Do not call the search evaluator or reuse its connection.
@@ -96,7 +99,9 @@ def baseline(label, case):
             INSERT INTO shipments VALUES (10,1);
             """)
         else:
-            x = {"nullable": 12, "boundary": "2026-01-31", "refund": 1200}[label]
+            x = {**ORDINARY, "nullable": 12, "boundary": "2026-01-31", "refund": 1200}[
+                label
+            ]
             db.execute("CREATE TABLE events(id INTEGER PRIMARY KEY,x)")
             db.execute("INSERT INTO events VALUES(1,?)", (x,))
         return (
@@ -144,6 +149,7 @@ def run():
                 "sqlite": result["sqlite"],
                 "seconds": round(perf_counter() - started, 4),
                 "baseline_detected_families": baseline_hits,
+                "families": len({m["family"] for m in measurements}),
                 "detected": len(hits),
                 "matched_controls": len(controls),
                 "median_rows": median([m["rows"] for m in hits]) if hits else None,

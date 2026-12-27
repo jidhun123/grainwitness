@@ -2,6 +2,10 @@
 
 Find a small database where two SQL queries return different answers. Use it to test a metric written by an analyst, an application or an AI agent. Python 3.11+ with SQLite 3.37+, no runtime dependencies, no network or model required.
 
+[Run the offline notebook](Replay.ipynb) · [Dataset card](DATASET.md) · [12 synthetic examples](synthetic-v2.jsonl)
+
+Download Replay.ipynb and use Run All in Jupyter, Colab or Kaggle with a CPU Python kernel. The notebook embeds three verified examples and needs no network once opened.
+
 ## One order, two shipments
 
 A dashboard sums order revenue after joining shipments. The SQL runs without errors. On a sample where each order ships once, it even returns the right number.
@@ -105,10 +109,20 @@ python benchmark.py > my-run.json
 | COUNT(column) ignores NULL | 1 |
 | ABS reverses a refund | 1 |
 | Inclusive upper date boundary | 1 |
+| Repeat customer counted twice | 2 |
+| Blank code treated as present | 1 |
+| Zero balance excluded | 1 |
+| NULL in an exclusion list | 1 |
+| Highest balance mistaken for latest | 2 |
+| Per-event threshold instead of total | 2 |
 
-An ordinary one-row-per-table baseline missed all six intentionally selected faults. Search found all six and matched all six equivalent controls under the declared bounds, repeated at seeds 0, 17 and 91. That is 12 query pairs and 36 runs. Seeds change enumeration order, not sample size. The harness checks each witness on a new SQLite connection independently of the search evaluator and compares its row count with a hand-labelled minimum.
+An ordinary one-row-per-table baseline missed all 12 intentionally selected faults. Search found all 12 and matched all 12 equivalent controls under the declared bounds, repeated at seeds 0, 17 and 91. That is 24 query pairs and 72 runs. The six new cases also have independently specified scalar labels in [extended_cases.py](extended_cases.py). Seeds change enumeration order, not sample size. The harness checks each witness on a new SQLite connection independently of the search evaluator and compares its row count with a hand-labelled minimum.
 
 This is a small, author-designed regression study. It has no independent external review and estimates neither production accuracy nor superiority to another tool. Wall time is environment-specific. The tests also exercise a separate two-child join, malformed input, output protection and incomplete searches.
+
+### Packaging checks
+
+In a fresh checkout, run `python -m pip install build`, `python -m build` and `python smoke_install.py`. Each distribution is installed into a separate temporary environment outside the source tree. The smoke test checks imports and both CLI outcomes. Build dependencies may require network access. The [CI workflow](.github/workflows/quality.yml) runs on Linux with Python 3.11, 3.12 and 3.14.
 
 ## Related work and scope
 
@@ -126,7 +140,7 @@ MIT licensed. OpenAI Codex assisted with design, implementation, tests, benchmar
 
 ## Synthetic dataset export
 
-Run `python export_dataset.py > examples.jsonl` from this checkout. Each of the six lines is a separately verified example at seed 17. The scenarios and labels were authored for this project with AI assistance. All rows are generated locally from hand-selected domains. No external benchmark records or customer data were copied. The code and generated examples share the [MIT license](LICENSE). Include the copyright and permission notice when redistributing.
+Run `python export_dataset.py > examples.jsonl` from this checkout. Each of the twelve lines is a separately verified example at seed 17. The scenarios and labels were authored for this project with AI assistance. All rows are generated locally from hand-selected domains. No external benchmark records or customer data were copied. The code and generated examples share the [MIT license](LICENSE). Include the copyright and permission notice when redistributing.
 
 Each record includes an ID, fault family, license, seed, row bound, minimum row count, three SQL strings (reference, faulty candidate, equivalent control) and executable repro_sql. The contract and two result matrices are serialized as JSON strings in contract_json, expected_json and actual_json so schema differences do not require nested dataset types. The first two SQL assertions in the orders example are business rules. The expected result belongs to the reference and control, the actual result to the candidate.
 
@@ -139,4 +153,4 @@ for line in Path("examples.jsonl").read_text(encoding="utf8").splitlines():
     verify(json.loads(line))
 ~~~
 
-Only run trusted exports. Verification executes embedded SQL. These six examples are debugging fixtures with visible answers. They are unsuitable as a hidden evaluation split. A future Harbor task could provide the schema and candidate as input and keep reference checks in a separate evaluator. No hosted dataset, agent environment or RL integration is required.
+Only run trusted exports. Verification executes embedded SQL. These twelve examples are debugging fixtures with visible answers. They are unsuitable as a hidden evaluation split. A future Harbor task could provide the schema and candidate as input and keep reference checks in a separate evaluator. No hosted dataset, agent environment or RL integration is required.
