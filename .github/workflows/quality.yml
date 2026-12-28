@@ -37,3 +37,11 @@ jobs:
         run: |
           python -m pip install nbclient nbformat ipykernel
           python -c "import nbformat, nbclient; nbclient.NotebookClient(nbformat.read('Replay.ipynb', as_version=4), timeout=45).execute()"
+      - name: Verify optional DuckDB and replay both engines
+        if: matrix.python == '3.12'
+        run: |
+          python -m pip install '.[duckdb]'
+          python -m pytest -q
+          python parity.py
+          grainwitness-trace orders.json event.json --backend duckdb > "$RUNNER_TEMP/report.json" || test "$?" = 1
+          python -c "import json, sys; r=json.load(open(sys.argv[1])); assert r['outcome']=='fail' and r['evidence']['rows']==3" "$RUNNER_TEMP/report.json"
