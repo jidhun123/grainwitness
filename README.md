@@ -6,6 +6,17 @@ Find a small database where two SQL queries return different answers. Use it to 
 
 Download Replay.ipynb and use Run All in Jupyter, Colab or Kaggle with a CPU Python kernel. The notebook embeds three verified examples and needs no network once opened.
 
+## Install 0.2.0
+
+With Python 3.11+ and Git in a fresh virtual environment, install the tagged source directly. Alternatively download the wheel and SHA256SUMS from [GitHub Releases](https://github.com/jidhun123/grainwitness/releases/tag/v0.2.0) and verify the wheel before installing it locally.
+
+~~~sh
+python -m pip install "git+https://github.com/jidhun123/grainwitness.git@v0.2.0"
+grainwitness-studio
+~~~
+
+The wheel includes the command-line tools and Studio. For examples, tests and the notebook, use the source archive or a checkout of the tag. No PyPI registration is assumed.
+
 ## Try Studio locally
 
 [Studio guide, API and CI recipe](STUDIO.md) · [Browser verification](browser_demo.py) · [dbt unit test example](dbt_demo.py)
@@ -187,7 +198,7 @@ The Python functions separate domain compilation, transaction execution, compari
 
 ## Contributing
 
-For a bug, include a synthetic contract, engine versions, seed, expected outcome and a failing test. Keep fixtures small, disclose AI assistance and review changes before submission. Please discuss changes to the case format first.
+Read the [contribution guide and roadmap](CONTRIBUTING.md). For a bug, include a synthetic contract, engine versions, seed, expected outcome and a failing test. Keep fixtures small, disclose AI assistance and review changes before submission. Please discuss changes to the case format first.
 
 MIT licensed. OpenAI Codex assisted with design, implementation, tests, benchmark and documentation.
 

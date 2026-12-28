@@ -2,12 +2,12 @@
 
 Studio runs the same finite search as the CLI on your machine. You provide a metric definition, a second SQL query and small synthetic domains. Studio looks for the first disagreement in order of increasing total row count.
 
-## Install this preview
+## Install 0.2.0
 
 Use a fresh virtual environment with Python 3.11+ and SQLite 3.37+. Git and internet access are needed for this checkout. The examples below use a POSIX shell.
 
 ~~~sh
-git clone -b feature/local-studio https://github.com/jidhun123/grainwitness.git
+git clone -b v0.2.0 https://github.com/jidhun123/grainwitness.git
 cd grainwitness
 python -m venv .venv
 source .venv/bin/activate
@@ -15,7 +15,7 @@ python -m pip install .
 grainwitness-studio
 ~~~
 
-For an existing checkout, switch to the reviewed revision and install from that directory. You can also install directly without the example files using `python -m pip install 'git+https://github.com/jidhun123/grainwitness.git@feature/local-studio'`. Pin a reviewed commit instead of a branch in CI. This preview makes no assumption about PyPI availability. SQLite needs no UI or runtime packages. For DuckDB install `python -m pip install '.[duckdb]'` and restart Studio.
+For an existing checkout, switch to the reviewed revision and install from that directory. You can also install directly without the example files using `python -m pip install 'git+https://github.com/jidhun123/grainwitness.git@v0.2.0'`. Pin a reviewed commit instead of a branch in CI. This release makes no assumption about PyPI availability. SQLite needs no UI or runtime packages. For DuckDB install `python -m pip install '.[duckdb]'` and restart Studio.
 
 ## Your first experiment
 

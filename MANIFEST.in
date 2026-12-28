@@ -3,3 +3,4 @@ include test_grainwitness.py smoke_install.py synthetic-v2.jsonl DATASET.md Repl
 include event.json parity.py verify_adk.py test_backends.py
 include test_studio.py browser_demo.py STUDIO.md studio.png
 include dbt_demo.py
+include CONTRIBUTING.md LICENSE
