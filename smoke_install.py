@@ -39,6 +39,8 @@ def smoke(artifact):
         ]:
             raise RuntimeError("incorrect installed CLI result")
         run(cli, ROOT / "orders.json", "--max-rows", "2", "--out", "bounded")
+        trace = scripts / ("grainwitness-trace.exe" if windows else "grainwitness-trace")
+        run(trace, ROOT / "orders.json", ROOT / "event.json", expected=1)
         print("Verified", artifact.name, flush=True)
 
 

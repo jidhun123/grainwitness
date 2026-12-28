@@ -1,4 +1,4 @@
-"""Find a smallest relational fixture distinguishing two SQLite queries."""
+"""Find a smallest relational fixture distinguishing two SQL queries."""
 
 import argparse
 import json
@@ -7,7 +7,7 @@ import re
 import sqlite3
 import sys
 from collections import Counter
-from contextlib import closing
+from contextlib import closing, contextmanager
 from itertools import combinations, product
 from math import prod
 from pathlib import Path
@@ -191,6 +191,15 @@ def evaluate(db, tables, sql, label):
         db.set_authorizer(None)
 
 
+def queries(case, run):
+    for name, query in case.get("rules", {}).items():
+        _, rows = run(query, f"rule {name}")
+        require(rows in ([(1,)], [(0,)]), f"rule {name}: expected one integer 0 or 1")
+        if rows == [(0,)]:
+            return None
+    return tuple(run(case[key], key) for key in ("reference", "candidate"))
+
+
 def compare(db, case, fixture):
     tables = case["tables"]
     db.execute("BEGIN")
@@ -200,16 +209,7 @@ def compare(db, case, fixture):
             db.execute(f'INSERT INTO "{name}" VALUES ({params})', row)
         if db.execute("PRAGMA foreign_key_check").fetchone():
             return None
-        for name, query in case.get("rules", {}).items():
-            _, rows = evaluate(db, tables, query, f"rule {name}")
-            require(
-                rows in ([(1,)], [(0,)]), f"rule {name}: expected one integer 0 or 1"
-            )
-            if rows == [(0,)]:
-                return None
-        return tuple(
-            evaluate(db, tables, case[key], key) for key in ("reference", "candidate")
-        )
+        return queries(case, lambda sql, label: evaluate(db, tables, sql, label))
     except sqlite3.IntegrityError:
         return None
     finally:
@@ -217,9 +217,17 @@ def compare(db, case, fixture):
             db.rollback()
 
 
-def repro(db, case, schema, fixture):
-    lines = ["PRAGMA foreign_keys = ON;", "BEGIN;", *schema]
+def repro(db, case, schema, fixture, backend="sqlite"):
+    lines = (["PRAGMA foreign_keys = ON;"] if backend == "sqlite" else []) + [
+        "BEGIN;",
+        *schema,
+    ]
     for name, row in fixture:
+        if backend == "duckdb":
+            from gw_duckdb import insert
+
+            lines.append(insert(name, row))
+            continue
         literals = ", ".join(
             db.execute("SELECT quote(?)", (v,)).fetchone()[0] for v in row
         )
@@ -234,7 +242,18 @@ def repro(db, case, schema, fixture):
     return "\n".join(lines) + "\n"
 
 
-def check(case, *, seed=0, max_rows=4, budget=10000):
+@contextmanager
+def sqlite_connection(schema):
+    with closing(sqlite3.connect(":memory:", cached_statements=0)) as db:
+        db.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 65536)
+        db.execute("PRAGMA foreign_keys=ON")
+        db.execute("PRAGMA temp_store=MEMORY")
+        for statement in schema:
+            db.execute(statement)
+        yield db, schema
+
+
+def check(case, *, seed=0, max_rows=4, budget=10000, backend="sqlite"):
     """Compare unordered bags, including multiplicity. A bounded pass is not a proof."""
     require(
         type(seed) is int
@@ -253,22 +272,27 @@ def check(case, *, seed=0, max_rows=4, budget=10000):
         "pool": len(pool),
         "attempted": 0,
         "valid": 0,
-        "sqlite": sqlite3.sqlite_version,
+        "backend": backend,
         "python": sys.version.split()[0],
         "case": case,
     }
-    with closing(sqlite3.connect(":memory:", cached_statements=0)) as db:
-        db.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 65536)
-        db.execute("PRAGMA foreign_keys=ON")
-        db.execute("PRAGMA temp_store=MEMORY")
-        for statement in schema:
-            db.execute(statement)
+    if backend == "duckdb":
+        from gw_duckdb import compare as execute
+        from gw_duckdb import connect
+
+        connection = connect(case, result)
+    else:
+        require(backend == "sqlite", "unknown backend")
+        result["sqlite"] = sqlite3.sqlite_version
+        connection = sqlite_connection(schema)
+        execute = compare
+    with connection as (db, schema):
         for size in range(min(max_rows, len(pool)) + 1):
             for fixture in combinations(pool, size):
                 if result["attempted"] == budget:
                     return dict(result, status="inconclusive")
                 result["attempted"] += 1
-                pair = compare(db, case, fixture)
+                pair = execute(db, case, fixture)
                 if pair is None:
                     continue
                 result["valid"] += 1
@@ -282,7 +306,7 @@ def check(case, *, seed=0, max_rows=4, budget=10000):
                         widths=[width, other],
                         expected=left,
                         actual=right,
-                        sql=repro(db, case, schema, fixture),
+                        sql=repro(db, case, schema, fixture, backend),
                     )
     require(result["valid"], "no valid fixture in bounds")
     return dict(result, status="bounded_match")
@@ -300,7 +324,7 @@ def markdown(result):
             [
                 f"Smallest disagreement within these domains: {result['rows']} rows.",
                 "",
-                "Run repro.sql in a fresh SQLite database. Rules return 1 before the two query results.",
+                f"Run repro.sql in a fresh {result['backend']} database. Rules return 1 before the two query results.",
                 "",
             ]
         )
@@ -319,10 +343,15 @@ def main(argv=None):
     parser.add_argument("--out", type=Path, required=True)
     for name, default in [("seed", 0), ("max-rows", 4), ("budget", 10000)]:
         parser.add_argument("--" + name, type=int, default=default)
+    parser.add_argument("--backend", choices=["sqlite", "duckdb"], default="sqlite")
     args = parser.parse_args(argv)
     try:
         result = check(
-            load(args.case), seed=args.seed, max_rows=args.max_rows, budget=args.budget
+            load(args.case),
+            seed=args.seed,
+            max_rows=args.max_rows,
+            budget=args.budget,
+            backend=args.backend,
         )
         args.out.mkdir(parents=True, exist_ok=False)
         files = {

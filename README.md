@@ -27,6 +27,42 @@ LEFT JOIN shipments ON shipments.order_id = orders.id;
 
 The first query returns **3500** and the second **7000**. Joining distinct order IDs fixes this example. Using SUM(DISTINCT cents) introduces another bug when different orders cost the same amount. The benchmark includes both cases.
 
+## Replay an agent's SQL on two engines
+
+Review the SQL first. Use only trusted deterministic queries and synthetic fixtures in a disposable environment without credentials. **This is not a sandbox.** A SELECT can invoke functions or inspect metadata. Do not run arbitrary agent output, unreviewed PR inputs or private traces. Reports include the contract, SQL and example data.
+
+From a checkout in a clean Python environment, try the synthetic [recorded model event](event.json).
+
+```sh
+python -m pip install '.[duckdb]'
+grainwitness-trace orders.json event.json --seed 17 > sqlite.json
+grainwitness-trace orders.json event.json --seed 17 --backend duckdb > duck.json
+grainwitness orders.json --backend duckdb --seed 17 --out duck-example
+```
+
+All three examples intentionally exit **1** for the shipment fanout. For a passing control, change the event's SQL to `SELECT SUM(cents) FROM orders`. The trace command replaces the contract's candidate with exactly one matching `content.parts[].functionCall` in a model event. The default tool is `execute_sql` (override with `--tool`). Only a single string argument named `sql` is accepted. Extra parameters might affect execution, so they yield unknown.
+
+| Trace outcome | Exit | Interpretation |
+| --- | --- | --- |
+| pass | 0 | All valid fixtures in the bounds matched |
+| fail | 1 | Inspect `evidence.expected`, `actual` and executable `sql` |
+| unknown | 3 | Budget, timeout, unsupported SQL, unavailable backend or invalid input. Inspect `reason` |
+
+Use stdout as JSON and require exit 0 for a passing gate. Invalid CLI syntax exits 2. From Python, call `gw_trace.assess(case, event, backend="duckdb")` with dictionaries. Each check starts a process in a temporary directory with a 15-second timeout (override with `--timeout`, maximum 120), a 1 MiB request limit and a 4 MiB report limit. Linux also caps worker address space at 4 GiB and individual files at 4 MiB. Other platforms lack those OS limits. The direct `check` API and plain `grainwitness` command run in process without the worker timeout.
+
+- **Google ADK**. The synthetic event was serialized with google-adk 2.17.1. Install that version separately and run `python verify_adk.py` to load it through Event and check the call offline. No live agent, API or model is involved.
+- **dbt-style inputs**. A failure includes `given` with one ref and named rows per table. Map these to your model's parents and label positional expected values with your output column names. Supply model configuration and types for empty inputs yourself. No dbt project is executed.
+- **DuckDB**. Use `check(case, backend="duckdb")`. Native BIGINT and VARCHAR columns replace SQLite INTEGER and TEXT. Primary keys and same-type foreign keys are checked on complete fixtures before execution, including forward references. Replay DDL omits foreign keys. Boolean results normalize to 0/1. Division such as `SELECT 1/2` returns SQLite integer zero but an unsupported DuckDB float. No dialect rewriting or cross-engine guarantee. DuckDB uses one thread, a 128 MB buffer manager limit, disabled spill and disabled external access. This does not cap all allocations or replicate SQLite's function allowlist.
+
+### Reproduce the engine comparison
+
+Run `python parity.py` with the DuckDB extra. On Python 3.12.16, SQLite 3.55.0 and DuckDB 2.0.1, both engines agreed on the 72 searches below, including first witness, result bags and attempted/valid counts. All 36 DuckDB failure scripts replayed in fresh databases. One local run took 0.38 s for SQLite searches and 13.93 s for DuckDB searches, excluding replay. These tiny repeated transactions measure this harness only. The suite is curated and cannot estimate accuracy on real agent traffic.
+
+### Backend regression checks
+
+Run `python -m pytest -q` before and after installing the optional backend. Run `python benchmark.py` and `python parity.py`. For new cases, provide a hand-checked minimum, faulty query and equivalent control. Include only synthetic inputs. Record dialect differences explicitly and keep the default install dependency-free.
+
+
 ## Run locally
 
 From the repository root, choose a new output directory for each run. The first command intentionally exits with code 1.
@@ -126,7 +162,7 @@ In a fresh checkout, run `python -m pip install build`, `python -m build` and `p
 
 ## Related work and scope
 
-[Distilled SQL test suites](https://github.com/taoyds/test-suite-sql-eval) evaluate queries across databases. [X-Data](https://www.cse.iitb.ac.in/infolab/Data/Courses/CS632/2014/Papers/xdata-short-icde10.pdf) generates data for SQL mutations. [VeriEQL](https://arxiv.org/abs/2403.03193) studies bounded verification with constraints. This small implementation uses direct SQLite execution and explicit finite domains. It makes no novelty claim.
+[Distilled SQL test suites](https://github.com/taoyds/test-suite-sql-eval) evaluate queries across databases. [X-Data](https://www.cse.iitb.ac.in/infolab/Data/Courses/CS632/2014/Papers/xdata-short-icde10.pdf) generates data for SQL mutations. [VeriEQL](https://arxiv.org/abs/2403.03193) studies bounded verification with constraints. This small implementation uses direct SQLite or DuckDB execution and explicit finite domains. It makes no novelty claim.
 
 [BIRD](https://arxiv.org/abs/2305.03111) and [Spider 2.0](https://arxiv.org/abs/2411.07763) measure broader text-to-SQL tasks. [evaldata](https://github.com/monospaceai/evaldata) supports warehouse comparisons and pytest. [LedgerBench](https://github.com/kartikeyamandhar/ledgerbench) evaluates analytics agents and [SQLSure](https://github.com/sqlsure/sqlsure) inspects SQL statically. Here the deliverable is a tiny executable failure for one specific contract.
 
