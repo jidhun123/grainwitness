@@ -6,6 +6,23 @@ Find a small database where two SQL queries return different answers. Use it to 
 
 Download Replay.ipynb and use Run All in Jupyter, Colab or Kaggle with a CPU Python kernel. The notebook embeds three verified examples and needs no network once opened.
 
+## Try Studio locally
+
+[Studio guide, API and CI recipe](STUDIO.md) · [Browser verification](browser_demo.py) · [dbt unit test example](dbt_demo.py)
+
+In a fresh Python 3.11+ environment, run these commands from the checkout.
+
+~~~sh
+python -m pip install .
+grainwitness-studio
+~~~
+
+Open the private link printed in your terminal. Review the example SQL and rules, check the trust box and select **Run comparison**. One order worth 3,500 cents ships twice. The candidate counts 7,000. Choose the equivalent rewrite to see a bounded match.
+
+![Local Studio running the shipment example with SQLite](studio.png)
+
+**Trusted synthetic input only.** This local process is not a security sandbox. Never expose it publicly, share the link or paste private data. Studio runs offline after installation. Stop it with Ctrl+C.
+
 ## One order, two shipments
 
 A dashboard sums order revenue after joining shipments. The SQL runs without errors. On a sample where each order ships once, it even returns the right number.
