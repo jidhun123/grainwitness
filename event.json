@@ -1,0 +1,28 @@
+{
+  "content": {
+    "parts": [
+      {
+        "functionCall": {
+          "args": {
+            "sql": "SELECT SUM(cents) FROM orders LEFT JOIN shipments ON shipments.order_id = orders.id"
+          },
+          "name": "execute_sql"
+        }
+      }
+    ],
+    "role": "model"
+  },
+  "id": "example",
+  "invocationId": "offline",
+  "author": "analyst",
+  "actions": {
+    "stateDelta": {},
+    "artifactDelta": {},
+    "requestedAuthConfigs": {},
+    "requestedToolConfirmations": {}
+  },
+  "nodeInfo": {
+    "path": ""
+  },
+  "timestamp": 0.0
+}

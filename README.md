@@ -2,6 +2,10 @@
 
 Find a small database where two SQL queries return different answers. Use it to test a metric written by an analyst, an application or an AI agent. Python 3.11+ with SQLite 3.37+, no runtime dependencies, no network or model required.
 
+[Run the offline notebook](Replay.ipynb) · [Dataset card](DATASET.md) · [12 synthetic examples](synthetic-v2.jsonl)
+
+Download Replay.ipynb and use Run All in Jupyter, Colab or Kaggle with a CPU Python kernel. The notebook embeds three verified examples and needs no network once opened.
+
 ## One order, two shipments
 
 A dashboard sums order revenue after joining shipments. The SQL runs without errors. On a sample where each order ships once, it even returns the right number.
@@ -22,6 +26,42 @@ LEFT JOIN shipments ON shipments.order_id = orders.id;
 ~~~
 
 The first query returns **3500** and the second **7000**. Joining distinct order IDs fixes this example. Using SUM(DISTINCT cents) introduces another bug when different orders cost the same amount. The benchmark includes both cases.
+
+## Replay an agent's SQL on two engines
+
+Review the SQL first. Use only trusted deterministic queries and synthetic fixtures in a disposable environment without credentials. **This is not a sandbox.** A SELECT can invoke functions or inspect metadata. Do not run arbitrary agent output, unreviewed PR inputs or private traces. Reports include the contract, SQL and example data.
+
+From a checkout in a clean Python environment, try the synthetic [recorded model event](event.json).
+
+```sh
+python -m pip install '.[duckdb]'
+grainwitness-trace orders.json event.json --seed 17 > sqlite.json
+grainwitness-trace orders.json event.json --seed 17 --backend duckdb > duck.json
+grainwitness orders.json --backend duckdb --seed 17 --out duck-example
+```
+
+All three examples intentionally exit **1** for the shipment fanout. For a passing control, change the event's SQL to `SELECT SUM(cents) FROM orders`. The trace command replaces the contract's candidate with exactly one matching `content.parts[].functionCall` in a model event. The default tool is `execute_sql` (override with `--tool`). Only a single string argument named `sql` is accepted. Extra parameters might affect execution, so they yield unknown.
+
+| Trace outcome | Exit | Interpretation |
+| --- | --- | --- |
+| pass | 0 | All valid fixtures in the bounds matched |
+| fail | 1 | Inspect `evidence.expected`, `actual` and executable `sql` |
+| unknown | 3 | Budget, timeout, unsupported SQL, unavailable backend or invalid input. Inspect `reason` |
+
+Use stdout as JSON and require exit 0 for a passing gate. Invalid CLI syntax exits 2. From Python, call `gw_trace.assess(case, event, backend="duckdb")` with dictionaries. Each check starts a process in a temporary directory with a 15-second timeout (override with `--timeout`, maximum 120), a 1 MiB request limit and a 4 MiB report limit. Linux also caps worker address space at 4 GiB and individual files at 4 MiB. Other platforms lack those OS limits. The direct `check` API and plain `grainwitness` command run in process without the worker timeout.
+
+- **Google ADK**. The synthetic event was serialized with google-adk 2.17.1. Install that version separately and run `python verify_adk.py` to load it through Event and check the call offline. No live agent, API or model is involved.
+- **dbt-style inputs**. A failure includes `given` with one ref and named rows per table. Map these to your model's parents and label positional expected values with your output column names. Supply model configuration and types for empty inputs yourself. No dbt project is executed.
+- **DuckDB**. Use `check(case, backend="duckdb")`. Native BIGINT and VARCHAR columns replace SQLite INTEGER and TEXT. Primary keys and same-type foreign keys are checked on complete fixtures before execution, including forward references. Replay DDL omits foreign keys. Boolean results normalize to 0/1. Division such as `SELECT 1/2` returns SQLite integer zero but an unsupported DuckDB float. No dialect rewriting or cross-engine guarantee. DuckDB uses one thread, a 128 MB buffer manager limit, disabled spill and disabled external access. This does not cap all allocations or replicate SQLite's function allowlist.
+
+### Reproduce the engine comparison
+
+Run `python parity.py` with the DuckDB extra. On Python 3.12.16, SQLite 3.55.0 and DuckDB 2.0.1, both engines agreed on the 72 searches below, including first witness, result bags and attempted/valid counts. All 36 DuckDB failure scripts replayed in fresh databases. One local run took 0.38 s for SQLite searches and 13.93 s for DuckDB searches, excluding replay. These tiny repeated transactions measure this harness only. The suite is curated and cannot estimate accuracy on real agent traffic.
+
+### Backend regression checks
+
+Run `python -m pytest -q` before and after installing the optional backend. Run `python benchmark.py` and `python parity.py`. For new cases, provide a hand-checked minimum, faulty query and equivalent control. Include only synthetic inputs. Record dialect differences explicitly and keep the default install dependency-free.
+
 
 ## Run locally
 
@@ -105,14 +145,24 @@ python benchmark.py > my-run.json
 | COUNT(column) ignores NULL | 1 |
 | ABS reverses a refund | 1 |
 | Inclusive upper date boundary | 1 |
+| Repeat customer counted twice | 2 |
+| Blank code treated as present | 1 |
+| Zero balance excluded | 1 |
+| NULL in an exclusion list | 1 |
+| Highest balance mistaken for latest | 2 |
+| Per-event threshold instead of total | 2 |
 
-An ordinary one-row-per-table baseline missed all six intentionally selected faults. Search found all six and matched all six equivalent controls under the declared bounds, repeated at seeds 0, 17 and 91. That is 12 query pairs and 36 runs. Seeds change enumeration order, not sample size. The harness checks each witness on a new SQLite connection independently of the search evaluator and compares its row count with a hand-labelled minimum.
+An ordinary one-row-per-table baseline missed all 12 intentionally selected faults. Search found all 12 and matched all 12 equivalent controls under the declared bounds, repeated at seeds 0, 17 and 91. That is 24 query pairs and 72 runs. The six new cases also have independently specified scalar labels in [extended_cases.py](extended_cases.py). Seeds change enumeration order, not sample size. The harness checks each witness on a new SQLite connection independently of the search evaluator and compares its row count with a hand-labelled minimum.
 
 This is a small, author-designed regression study. It has no independent external review and estimates neither production accuracy nor superiority to another tool. Wall time is environment-specific. The tests also exercise a separate two-child join, malformed input, output protection and incomplete searches.
 
+### Packaging checks
+
+In a fresh checkout, run `python -m pip install build`, `python -m build` and `python smoke_install.py`. Each distribution is installed into a separate temporary environment outside the source tree. The smoke test checks imports and both CLI outcomes. Build dependencies may require network access. The [CI workflow](.github/workflows/quality.yml) runs on Linux with Python 3.11, 3.12 and 3.14.
+
 ## Related work and scope
 
-[Distilled SQL test suites](https://github.com/taoyds/test-suite-sql-eval) evaluate queries across databases. [X-Data](https://www.cse.iitb.ac.in/infolab/Data/Courses/CS632/2014/Papers/xdata-short-icde10.pdf) generates data for SQL mutations. [VeriEQL](https://arxiv.org/abs/2403.03193) studies bounded verification with constraints. This small implementation uses direct SQLite execution and explicit finite domains. It makes no novelty claim.
+[Distilled SQL test suites](https://github.com/taoyds/test-suite-sql-eval) evaluate queries across databases. [X-Data](https://www.cse.iitb.ac.in/infolab/Data/Courses/CS632/2014/Papers/xdata-short-icde10.pdf) generates data for SQL mutations. [VeriEQL](https://arxiv.org/abs/2403.03193) studies bounded verification with constraints. This small implementation uses direct SQLite or DuckDB execution and explicit finite domains. It makes no novelty claim.
 
 [BIRD](https://arxiv.org/abs/2305.03111) and [Spider 2.0](https://arxiv.org/abs/2411.07763) measure broader text-to-SQL tasks. [evaldata](https://github.com/monospaceai/evaldata) supports warehouse comparisons and pytest. [LedgerBench](https://github.com/kartikeyamandhar/ledgerbench) evaluates analytics agents and [SQLSure](https://github.com/sqlsure/sqlsure) inspects SQL statically. Here the deliverable is a tiny executable failure for one specific contract.
 
@@ -126,7 +176,7 @@ MIT licensed. OpenAI Codex assisted with design, implementation, tests, benchmar
 
 ## Synthetic dataset export
 
-Run `python export_dataset.py > examples.jsonl` from this checkout. Each of the six lines is a separately verified example at seed 17. The scenarios and labels were authored for this project with AI assistance. All rows are generated locally from hand-selected domains. No external benchmark records or customer data were copied. The code and generated examples share the [MIT license](LICENSE). Include the copyright and permission notice when redistributing.
+Run `python export_dataset.py > examples.jsonl` from this checkout. Each of the twelve lines is a separately verified example at seed 17. The scenarios and labels were authored for this project with AI assistance. All rows are generated locally from hand-selected domains. No external benchmark records or customer data were copied. The code and generated examples share the [MIT license](LICENSE). Include the copyright and permission notice when redistributing.
 
 Each record includes an ID, fault family, license, seed, row bound, minimum row count, three SQL strings (reference, faulty candidate, equivalent control) and executable repro_sql. The contract and two result matrices are serialized as JSON strings in contract_json, expected_json and actual_json so schema differences do not require nested dataset types. The first two SQL assertions in the orders example are business rules. The expected result belongs to the reference and control, the actual result to the candidate.
 
@@ -139,4 +189,4 @@ for line in Path("examples.jsonl").read_text(encoding="utf8").splitlines():
     verify(json.loads(line))
 ~~~
 
-Only run trusted exports. Verification executes embedded SQL. These six examples are debugging fixtures with visible answers. They are unsuitable as a hidden evaluation split. A future Harbor task could provide the schema and candidate as input and keep reference checks in a separate evaluator. No hosted dataset, agent environment or RL integration is required.
+Only run trusted exports. Verification executes embedded SQL. These twelve examples are debugging fixtures with visible answers. They are unsuitable as a hidden evaluation split. A future Harbor task could provide the schema and candidate as input and keep reference checks in a separate evaluator. No hosted dataset, agent environment or RL integration is required.

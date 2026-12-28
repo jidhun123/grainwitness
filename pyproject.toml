@@ -13,9 +13,11 @@ dependencies = []
 
 [project.optional-dependencies]
 test = ["pytest>=8,<10"]
+duckdb = ["duckdb==2.0.1"]
 
 [project.scripts]
 grainwitness = "grainwitness:main"
+grainwitness-trace = "gw_trace:main"
 
 [tool.setuptools]
-py-modules = ["grainwitness"]
+py-modules = ["grainwitness","gw_duckdb","gw_trace"]

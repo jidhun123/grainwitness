@@ -34,7 +34,7 @@ def records():
         if result["status"] != "counterexample" or result["rows"] != size:
             raise ValueError(f"unexpected minimum for {label}")
         record = {
-            "id": f"grainwitness-0.1.0-{label}",
+            "id": f"grainwitness-synthetic-v2-{label}",
             "family": label,
             "license": "MIT",
             "seed": 17,
