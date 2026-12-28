@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "grainwitness"
-version = "0.2.0"
+version = "0.3.0"
 description = "Small, replayable counterexamples for SQL metrics"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -19,11 +19,13 @@ Issues = "https://github.com/jidhun123/grainwitness/issues"
 [project.optional-dependencies]
 test = ["pytest>=8,<10"]
 duckdb = ["duckdb==2.0.1"]
+mcp = ["mcp==1.30.0"]
 
 [project.scripts]
 grainwitness = "grainwitness:main"
 grainwitness-trace = "gw_trace:main"
 grainwitness-studio = "gw_studio:main"
+grainwitness-mcp = "gw_mcp:main"
 
 [tool.setuptools]
-py-modules = ["grainwitness","gw_duckdb","gw_trace","gw_studio","gw_page"]
+py-modules = ["grainwitness","gw_duckdb","gw_trace","gw_studio","gw_page","gw_mcp"]

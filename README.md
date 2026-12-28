@@ -6,6 +6,10 @@ Find a small database where two SQL queries return different answers. Use it to 
 
 Download Replay.ipynb and use Run All in Jupyter, Colab or Kaggle with a CPU Python kernel. The notebook embeds three verified examples and needs no network once opened.
 
+## Local MCP integration from source
+
+The 0.3.0 source includes an optional [stdio server and client demo](MCP.md). From this checkout run `python -m pip install '.[mcp]'` then `python mcp_demo.py`. The server accepts only built-in synthetic cases or one contract explicitly reviewed at startup. A client cannot supply SQL. Keep the server isolated and never use private data. The 0.2.0 release below predates MCP.
+
 ## Install 0.2.0
 
 With Python 3.11+ and Git in a fresh virtual environment, install the tagged source directly. Alternatively download the wheel and SHA256SUMS from [GitHub Releases](https://github.com/jidhun123/grainwitness/releases/tag/v0.2.0) and verify the wheel before installing it locally.
